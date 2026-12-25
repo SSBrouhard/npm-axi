@@ -33,12 +33,14 @@ export async function viewCommand(args: string[]): Promise<Record<string, unknow
   const dependencies = manifest.dependencies
     ? Object.keys(manifest.dependencies).length
     : 0;
-  const weekly = await fetchDownloadsPoint(pkg, "last-week");
+  // Downloads come from another service; its failure should not hide the package.
+  const weekly = await fetchDownloadsPoint(pkg, "last-week").catch(() => "unavailable");
 
   const pkgOut: Record<string, unknown> = {
     name: doc.name ?? pkg,
     version: latest ?? "unknown",
   };
+  if (manifest.deprecated) pkgOut.deprecated = collapseWhitespace(String(manifest.deprecated));
   if (license) pkgOut.license = license;
   if (description) pkgOut.description = collapseWhitespace(description);
   pkgOut.dependencies = dependencies;

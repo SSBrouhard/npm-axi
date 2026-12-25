@@ -25,8 +25,8 @@ export async function downloadsCommand(args: string[]): Promise<Record<string, u
   return {
     downloads: {
       package: pkg,
-      lastWeek: lastWeek ?? 0,
-      lastMonth: lastMonth ?? 0,
+      lastWeek: lastWeek ?? "unavailable",
+      lastMonth: lastMonth ?? "unavailable",
     },
   };
 }
