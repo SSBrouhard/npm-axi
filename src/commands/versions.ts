@@ -1,5 +1,4 @@
-import { AxiError } from "axi-sdk-js";
-import { parseFlags, parseLimit } from "../args.js";
+import { checkFlags, packageArg, parseFlags, parseLimit } from "../args.js";
 import { isoDate } from "../format.js";
 import { fetchPackument } from "../registry.js";
 
@@ -8,12 +7,8 @@ const MAX_LIMIT = 100;
 
 export async function versionsCommand(args: string[]): Promise<Record<string, unknown>> {
   const { positionals, flags } = parseFlags(args);
-  const pkg = positionals[0];
-  if (!pkg) {
-    throw new AxiError("a package name is required", "VALIDATION_ERROR", [
-      "npm-axi versions <pkg> [--limit 15]",
-    ]);
-  }
+  checkFlags(flags, ["limit"]);
+  const pkg = packageArg(positionals, "versions", "npm-axi versions <pkg> [--limit 15]");
 
   const limit = parseLimit(flags.limit, DEFAULT_LIMIT, MAX_LIMIT);
   const doc = await fetchPackument(pkg);

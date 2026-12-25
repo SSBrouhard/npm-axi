@@ -1,15 +1,11 @@
 import { AxiError } from "axi-sdk-js";
-import { parseFlags } from "../args.js";
+import { checkFlags, packageArg, parseFlags } from "../args.js";
 import { fetchDownloadsPoint } from "../registry.js";
 
 export async function downloadsCommand(args: string[]): Promise<Record<string, unknown>> {
-  const { positionals } = parseFlags(args);
-  const pkg = positionals[0];
-  if (!pkg) {
-    throw new AxiError("a package name is required", "VALIDATION_ERROR", [
-      "npm-axi downloads <pkg>",
-    ]);
-  }
+  const { positionals, flags } = parseFlags(args);
+  checkFlags(flags);
+  const pkg = packageArg(positionals, "downloads", "npm-axi downloads <pkg>");
 
   const [lastWeek, lastMonth] = await Promise.all([
     fetchDownloadsPoint(pkg, "last-week"),

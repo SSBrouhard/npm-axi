@@ -1,3 +1,4 @@
+import { spawnSync } from "node:child_process";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { downloadsCommand } from "../src/commands/downloads.js";
 import { searchCommand } from "../src/commands/search.js";
@@ -44,5 +45,49 @@ describe("package facts", () => {
     mockFetch({ "/-/v1/search": { status: 503 }, "registry.npmjs.org/p": { status: 429 } });
     await expect(searchCommand(["x"])).rejects.toMatchObject({ code: "REGISTRY", message: expect.stringContaining("HTTP 503") });
     await expect(viewCommand(["p"])).rejects.toMatchObject({ code: "REGISTRY", message: expect.stringContaining("HTTP 429") });
+  });
+});
+
+describe("arguments", () => {
+  it.each([
+    ["react@18.2.0", "react"],
+    ["@babel/core@7", "@babel/core"],
+  ])("explains that %s carries a version instead of saying it does not exist", async (spec, name) => {
+    mockFetch({});
+    for (const command of [viewCommand, versionsCommand, downloadsCommand]) {
+      await expect(command([spec])).rejects.toMatchObject({
+        code: "VALIDATION_ERROR",
+        message: expect.stringContaining("without a version"),
+        suggestions: expect.arrayContaining([expect.stringContaining(`versions ${name}`)]),
+      });
+    }
+  });
+
+  it.each([
+    ["a second package", () => viewCommand(["react", "vue"]), "exactly one package"],
+    ["a path in place of a name", () => viewCommand([".."]), "not a package name"],
+    ["an unsupported version flag", () => viewCommand(["react", "--version", "17.0.0"]), "unknown flag --version"],
+    ["a misspelled limit", () => searchCommand(["react", "--limt=5"]), "unknown flag --limt"],
+    ["--limit without a number", () => versionsCommand(["react", "--limit"]), "--limit needs a value"],
+    ["--full with a value", () => viewCommand(["react", "--full=true"]), "--full does not take a value"],
+  ])("refuses %s instead of ignoring it", async (_, run, message) => {
+    mockFetch({ "registry.npmjs.org": { json: doc() }, "/last-week/": { json: { downloads: 1 } } });
+    await expect(run()).rejects.toMatchObject({ code: "VALIDATION_ERROR", message: expect.stringContaining(message) });
+  });
+
+  it("sends the whole search text and at most 250 results", async () => {
+    mockFetch({ "/-/v1/search": { json: { total: 0, objects: [] } } });
+    await searchCommand(["a&size=1", "b", "--limit", "9999"]);
+    expect(vi.mocked(fetch).mock.calls[0][0]).toBe("https://registry.npmjs.org/-/v1/search?text=a%26size%3D1%20b&size=250");
+  });
+
+  it("reports an unreachable registry as a network error", async () => {
+    mockFetch({ "registry.npmjs.org": { reject: true } });
+    await expect(versionsCommand(["p"])).rejects.toMatchObject({ code: "NETWORK" });
+  });
+
+  it("exits 2 on a bad request", () => {
+    const run = spawnSync(process.execPath, ["--import", "tsx", "src/bin/npm-axi.ts", "view", "react@18"], { encoding: "utf8" });
+    expect([run.status, run.stdout]).toEqual([2, expect.stringContaining("code: VALIDATION_ERROR")]);
   });
 });

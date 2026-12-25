@@ -1,5 +1,4 @@
-import { AxiError } from "axi-sdk-js";
-import { parseFlags } from "../args.js";
+import { checkFlags, packageArg, parseFlags } from "../args.js";
 import {
   collapseWhitespace,
   isoDate,
@@ -13,12 +12,8 @@ const NO_README = "ERROR: No README data found!";
 
 export async function viewCommand(args: string[]): Promise<Record<string, unknown>> {
   const { positionals, flags } = parseFlags(args, ["full"]);
-  const pkg = positionals[0];
-  if (!pkg) {
-    throw new AxiError("a package name is required", "VALIDATION_ERROR", [
-      "npm-axi view <pkg> [--full]",
-    ]);
-  }
+  checkFlags(flags, [], ["full"]);
+  const pkg = packageArg(positionals, "view", "npm-axi view <pkg> [--full]");
 
   const full = flags.full === true;
   const doc = await fetchPackument(pkg);
