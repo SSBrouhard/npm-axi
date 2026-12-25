@@ -11,8 +11,9 @@ const README_PREVIEW = 800;
 const NO_README = "ERROR: No README data found!";
 
 export async function viewCommand(args: string[]): Promise<Record<string, unknown>> {
-  const { positionals, flags } = parseFlags(args, ["full"]);
-  checkFlags(flags, [], ["full"]);
+  const parsed = parseFlags(args, ["full"]);
+  checkFlags(parsed, [], ["full"]);
+  const { positionals, flags } = parsed;
   const pkg = packageArg(positionals, "view", "npm-axi view <pkg> [--full]");
 
   const full = flags.full === true;

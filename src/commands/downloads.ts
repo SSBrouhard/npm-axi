@@ -3,8 +3,9 @@ import { checkFlags, packageArg, parseFlags } from "../args.js";
 import { fetchDownloadsPoint } from "../registry.js";
 
 export async function downloadsCommand(args: string[]): Promise<Record<string, unknown>> {
-  const { positionals, flags } = parseFlags(args);
-  checkFlags(flags);
+  const parsed = parseFlags(args);
+  checkFlags(parsed);
+  const { positionals } = parsed;
   const pkg = packageArg(positionals, "downloads", "npm-axi downloads <pkg>");
 
   const [lastWeek, lastMonth] = await Promise.all([

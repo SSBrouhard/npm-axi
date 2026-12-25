@@ -7,8 +7,9 @@ const DEFAULT_LIMIT = 20;
 const MAX_LIMIT = 250;
 
 export async function searchCommand(args: string[]): Promise<Record<string, unknown>> {
-  const { positionals, flags } = parseFlags(args);
-  checkFlags(flags, ["limit"]);
+  const parsed = parseFlags(args);
+  checkFlags(parsed, ["limit"]);
+  const { positionals, flags } = parsed;
   const query = positionals.join(" ").trim();
   if (!query) {
     throw new AxiError("a search query is required", "VALIDATION_ERROR", [

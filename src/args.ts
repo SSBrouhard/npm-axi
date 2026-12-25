@@ -3,20 +3,26 @@ import { AxiError } from "axi-sdk-js";
 export interface ParsedArgs {
   positionals: string[];
   flags: Record<string, string | boolean>;
+  /** Every flag as given, so a repeat cannot hide an earlier mistake from checkFlags. */
+  given: [name: string, value: string | boolean][];
 }
 
 /**
  * Minimal flag parser for AXI commands.
  * Supports `--key value`, `--key=value`, and boolean `--flag`.
  * Names in `booleans` are always treated as boolean even when followed by a non-flag token.
- * Everything else is a positional.
+ * Everything else is a positional, and so is everything after a bare `--`.
  */
 export function parseFlags(args: string[], booleans: string[] = []): ParsedArgs {
   const positionals: string[] = [];
-  const flags: Record<string, string | boolean> = {};
+  const given: ParsedArgs["given"] = [];
 
   for (let i = 0; i < args.length; i++) {
     const token = args[i];
+    if (token === "--") {
+      positionals.push(...args.slice(i + 1));
+      break;
+    }
     if (!token.startsWith("--")) {
       positionals.push(token);
       continue;
@@ -25,29 +31,29 @@ export function parseFlags(args: string[], booleans: string[] = []): ParsedArgs 
     const body = token.slice(2);
     const eq = body.indexOf("=");
     if (eq !== -1) {
-      flags[body.slice(0, eq)] = body.slice(eq + 1);
+      given.push([body.slice(0, eq), body.slice(eq + 1)]);
       continue;
     }
 
     const next = args[i + 1];
     if (next !== undefined && !next.startsWith("--") && !booleans.includes(body)) {
-      flags[body] = next;
+      given.push([body, next]);
       i++;
     } else {
-      flags[body] = true;
+      given.push([body, true]);
     }
   }
 
-  return { positionals, flags };
+  return { positionals, flags: Object.fromEntries(given), given };
 }
 
 /** Refuse flags a command does not have, so what the caller asked for is never dropped silently. */
 export function checkFlags(
-  flags: ParsedArgs["flags"],
+  { given }: ParsedArgs,
   valueFlags: string[] = [],
   booleans: string[] = [],
 ): void {
-  for (const [name, value] of Object.entries(flags)) {
+  for (const [name, value] of given) {
     let problem: string | undefined;
     if (booleans.includes(name)) {
       if (value !== true) problem = `--${name} does not take a value`;

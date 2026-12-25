@@ -6,8 +6,9 @@ const DEFAULT_LIMIT = 15;
 const MAX_LIMIT = 100;
 
 export async function versionsCommand(args: string[]): Promise<Record<string, unknown>> {
-  const { positionals, flags } = parseFlags(args);
-  checkFlags(flags, ["limit"]);
+  const parsed = parseFlags(args);
+  checkFlags(parsed, ["limit"]);
+  const { positionals, flags } = parsed;
   const pkg = packageArg(positionals, "versions", "npm-axi versions <pkg> [--limit 15]");
 
   const limit = parseLimit(flags.limit, DEFAULT_LIMIT, MAX_LIMIT);
