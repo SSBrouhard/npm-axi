@@ -25,9 +25,9 @@ export async function versionsCommand(args: string[]): Promise<Record<string, un
     published: isoDate(time[version]),
   }));
 
-  const out: Record<string, unknown> = {};
-  if (latest) out.latest = latest;
-  out.count = `${versions.length} of ${sorted.length} total`;
-  out.versions = versions;
-  return out;
+  return {
+    latest: latest ?? "none (no latest tag)",
+    count: `${versions.length} of ${sorted.length} total`,
+    versions,
+  };
 }

@@ -1,3 +1,4 @@
+import { AxiError } from "axi-sdk-js";
 import { checkFlags, packageArg, parseFlags } from "../args.js";
 import {
   collapseWhitespace,
@@ -19,13 +20,20 @@ export async function viewCommand(args: string[]): Promise<Record<string, unknow
   const full = flags.full === true;
   const doc = await fetchPackument(pkg);
   const latest = doc["dist-tags"]?.latest;
-  const manifest = (latest && doc.versions?.[latest]) || {};
+  const manifest = latest ? doc.versions?.[latest] : undefined;
+  if (!manifest) {
+    // Picking another version would be a guess, and the caller could take it for the current one.
+    const state = latest ? `has a latest tag for ${latest}, which is not published` : "has no latest tag";
+    throw new AxiError(`package "${pkg}" ${state}`, "NOT_FOUND", [
+      `Run \`npm-axi versions ${pkg}\` to list its versions`,
+    ]);
+  }
 
   const license = licenseString(manifest.license ?? doc.license);
   const description = manifest.description ?? doc.description;
   const repository = normalizeRepo(manifest.repository ?? doc.repository);
   const homepage = manifest.homepage ?? doc.homepage;
-  const published = isoDate(latest ? doc.time?.[latest] : undefined);
+  const published = isoDate(latest && doc.time?.[latest]);
   const dependencies = manifest.dependencies
     ? Object.keys(manifest.dependencies).length
     : 0;
@@ -34,7 +42,7 @@ export async function viewCommand(args: string[]): Promise<Record<string, unknow
 
   const pkgOut: Record<string, unknown> = {
     name: doc.name ?? pkg,
-    version: latest ?? "unknown",
+    version: latest,
   };
   if (manifest.deprecated) pkgOut.deprecated = collapseWhitespace(String(manifest.deprecated));
   if (license) pkgOut.license = license;

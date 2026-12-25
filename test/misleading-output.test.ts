@@ -31,6 +31,24 @@ describe("package facts", () => {
     await expect(versionsCommand(["p"])).rejects.toMatchObject(unpublished);
   });
 
+  it.each([
+    ["no latest tag", { beta: "1.0.0-beta.1" }, 'package "p" has no latest tag'],
+    ["a latest tag for a missing version", { latest: "2.0.0" }, 'package "p" has a latest tag for 2.0.0, which is not published'],
+  ])("reports %s instead of an unknown version with 0 dependencies", async (_, tags, message) => {
+    const json = { ...doc({ dependencies: { q: "1" } }), "dist-tags": tags };
+    mockFetch({ "registry.npmjs.org/p": { json }, "/last-week/p": { json: { downloads: 1 } } });
+    await expect(viewCommand(["p"])).rejects.toMatchObject({
+      code: "NOT_FOUND",
+      message,
+      suggestions: ["Run `npm-axi versions p` to list its versions"],
+    });
+  });
+
+  it("says in versions that there is no latest tag", async () => {
+    mockFetch({ "registry.npmjs.org/p": { json: { ...doc(), "dist-tags": {} } } });
+    expect(await versionsCommand(["p"])).toMatchObject({ latest: "none (no latest tag)", count: "1 of 1 total" });
+  });
+
   it("does not report a missing download count as 0", async () => {
     mockFetch({ "/last-week/p": { status: 404 }, "/last-month/p": { json: { downloads: 9 } } });
     expect(await downloadsCommand(["p"])).toEqual({ downloads: { package: "p", lastWeek: "unavailable", lastMonth: 9 } });
