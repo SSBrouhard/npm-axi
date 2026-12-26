@@ -1,5 +1,4 @@
-import { AxiError } from "axi-sdk-js";
-import { parseFlags, parseLimit } from "../args.js";
+import { checkFlags, packageArg, parseFlags, parseLimit } from "../args.js";
 import { isoDate } from "../format.js";
 import { fetchPackument } from "../registry.js";
 
@@ -7,13 +6,10 @@ const DEFAULT_LIMIT = 15;
 const MAX_LIMIT = 100;
 
 export async function versionsCommand(args: string[]): Promise<Record<string, unknown>> {
-  const { positionals, flags } = parseFlags(args);
-  const pkg = positionals[0];
-  if (!pkg) {
-    throw new AxiError("a package name is required", "VALIDATION_ERROR", [
-      "npm-axi versions <pkg> [--limit 15]",
-    ]);
-  }
+  const parsed = parseFlags(args);
+  checkFlags(parsed, ["limit"]);
+  const { positionals, flags } = parsed;
+  const pkg = packageArg(positionals, "versions", "npm-axi versions <pkg> [--limit 15]");
 
   const limit = parseLimit(flags.limit, DEFAULT_LIMIT, MAX_LIMIT);
   const doc = await fetchPackument(pkg);
@@ -29,9 +25,9 @@ export async function versionsCommand(args: string[]): Promise<Record<string, un
     published: isoDate(time[version]),
   }));
 
-  const out: Record<string, unknown> = {};
-  if (latest) out.latest = latest;
-  out.count = `${versions.length} of ${sorted.length} total`;
-  out.versions = versions;
-  return out;
+  return {
+    latest: latest ?? "none (no latest tag)",
+    count: `${versions.length} of ${sorted.length} total`,
+    versions,
+  };
 }

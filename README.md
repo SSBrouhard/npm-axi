@@ -85,6 +85,21 @@ downloads:
   lastMonth: 444383062
 ```
 
+### Values to expect
+
+Some fields are not always present, or not always a number:
+
+| Field | Value |
+| --- | --- |
+| `view`: `deprecated` | Text. Only present when the latest version is deprecated. |
+| `view`: `weeklyDownloads` | A number, or the text `unavailable` when the download service fails. Absent when npm has no count. |
+| `downloads`: `lastWeek`, `lastMonth` | A number, or the text `unavailable` when npm has no count for that period. |
+| `versions`: `latest` | A version, or the text `none (no latest tag)`. |
+
+`view` reports an error for a package without a usable `latest` tag, and `view` and `versions` do
+so for an unpublished package. Unknown flags, extra package names and `name@version` are usage
+errors (exit code 2). Put `--` before search text that starts with `--`.
+
 ### No arguments
 
 Running `npm-axi` with no arguments prints the tool identity and command hints. Inside a

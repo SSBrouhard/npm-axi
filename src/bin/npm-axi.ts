@@ -2,9 +2,10 @@
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { AxiError, installSessionStartHooks, runAxiCli } from "axi-sdk-js";
+import { runAxiCli } from "axi-sdk-js";
 import { downloadsCommand } from "../commands/downloads.js";
 import { searchCommand } from "../commands/search.js";
+import { setupCommand } from "../commands/setup.js";
 import { versionsCommand } from "../commands/versions.js";
 import { viewCommand } from "../commands/view.js";
 import { COMMAND_HELP, TOP_LEVEL_HELP } from "../help.js";
@@ -31,14 +32,6 @@ await runAxiCli({
     view: (args) => viewCommand(args),
     versions: (args) => versionsCommand(args),
     downloads: (args) => downloadsCommand(args),
-    setup: async (args) => {
-      if (args[0] !== "hooks") {
-        throw new AxiError("unknown setup command", "VALIDATION_ERROR", [
-          "Run `npm-axi setup hooks`",
-        ]);
-      }
-      installSessionStartHooks({ marker: "npm-axi", binaryNames: ["npm-axi"] });
-      return { setup: "hooks installed or already up to date" };
-    },
+    setup: (args) => setupCommand(args),
   },
 });

@@ -1,5 +1,5 @@
 import { AxiError } from "axi-sdk-js";
-import { parseFlags, parseLimit } from "../args.js";
+import { checkFlags, parseFlags, parseLimit } from "../args.js";
 import { truncateLine } from "../format.js";
 import { searchPackages } from "../registry.js";
 
@@ -7,7 +7,9 @@ const DEFAULT_LIMIT = 20;
 const MAX_LIMIT = 250;
 
 export async function searchCommand(args: string[]): Promise<Record<string, unknown>> {
-  const { positionals, flags } = parseFlags(args);
+  const parsed = parseFlags(args);
+  checkFlags(parsed, ["limit"]);
+  const { positionals, flags } = parsed;
   const query = positionals.join(" ").trim();
   if (!query) {
     throw new AxiError("a search query is required", "VALIDATION_ERROR", [
